@@ -21,6 +21,11 @@
  */
 #include <stdint.h>
 #include <stddef.h>
+#ifdef DEW
+#include "dew.h"
+#else
+#define BOARD_ID "x6826b"
+#endif
 #include "mtkdbg.h"
 #include "msdc.h"
 #include "mtkspi.h"
@@ -29,8 +34,12 @@
 
 /* XNU's view of memory: one contiguous range that nothing else (LK, Android, TEE, ATF, the
  * framebuffer) uses; 0xc0000000-0xfe000000 is free DRAM on this board. */
+#ifndef DEW
 #define XNU_PHYS_BASE       0xc0000000ULL
+#endif
+#ifndef DEW
 #define XNU_MEM_SIZE        0xfe000000ULL       /* up to dramc-rk1 at 0x1bffff000; room for the system image */
+#endif
 /* Where the system image is put, clear of the kernel, as xnuloader does it (RESIDENT_RD_OFFSET). */
 #define SYSTEM_PA           (XNU_PHYS_BASE + 0x08000000ULL)
 #define SYSTEM_PART         "xnusys"
@@ -142,11 +151,17 @@ static const uint8_t core_order[8] = { 0, 7, 6, 1, 2, 3, 4, 5 };
 #endif
 
 #define CHAIN_OFFSET        0x40000u
+#ifndef DEW
 #define KERNEL_PA           0x40080000ULL
+#endif
+#ifndef DEW
 #define CHAIN_STUB_PA       0x4a000000ULL
+#endif
 
 /* Run state, kept in DRAM across the watchdog reset (three copies: a bit may flip). */
+#ifndef DEW
 #define MARKER_PA           0x80000000ULL
+#endif
 #define MARK_RUNNING        0x4e52584eu /* "NXRN" */
 #define MARK_DONE           0x4e44584eu /* "NXDN" */
 
@@ -807,8 +822,12 @@ static void build_nvram_image(uint8_t *image)
 }
 
 /* Panic log region (the device tree's "pram"): DRAM outside XNU's window, kept across a reset. */
+#ifndef DEW
 #define PANIC_LOG_BASE 0x80100000ULL
+#endif
+#ifndef DEW
 #define PANIC_LOG_SIZE 0x80000u
+#endif
 
 /* As xnuloader/loader.c builds it for x6826b, minus what needs UEFI. */
 static uint32_t build_device_tree(uint64_t dt_pa, uint64_t rd_pa, uint64_t rd_size,
@@ -834,7 +853,7 @@ static uint32_t build_device_tree(uint64_t dt_pa, uint64_t rd_pa, uint64_t rd_si
 	dt_prop_u32(&w, "#size-cells", 2);
 
 	dt_begin(&w, "chosen");
-	dt_prop_str(&w, "darwin-board", "x6826b");
+	dt_prop_str(&w, "darwin-board", BOARD_ID);
 	dt_prop(&w, "random-seed", seed, sizeof(seed));
 	dt_prop_u64(&w, "dram-base", XNU_PHYS_BASE);
 	dt_prop_u64(&w, "dram-size", XNU_MEM_SIZE);
@@ -932,7 +951,7 @@ static uint32_t build_device_tree(uint64_t dt_pa, uint64_t rd_pa, uint64_t rd_si
 	dt_end(&w);
 
 	dt_begin(&w, "arm-io");
-	dt_prop_str(&w, "device_type", "x6826b");
+	dt_prop_str(&w, "device_type", BOARD_ID);
 	uint64_t ranges[3] = { 0, 0x0c000000, 0x14000000 };
 	dt_prop(&w, "ranges", ranges, sizeof(ranges));
 	dt_prop_u32(&w, "#address-cells", 2);
@@ -2281,7 +2300,11 @@ static void __attribute__((noreturn)) run_xnu(void)
 		memcpy((void *)rd_pa, pi.ramdisk, pi.ramdisk_size);
 	}
 	/* and the big one off the flash, if it is there (with XNU_ROOT_EMMC the kernel reads it itself) */
+	#ifdef DEW
+	uint64_t sys_size = 0;
+#else
 	uint64_t sys_size = XNU_ROOT_EMMC ? 0 : load_system_image();
+#endif
 	uint64_t sys_pa = sys_size ? SYSTEM_PA : 0;
 	uint64_t sys_span = (sys_size + PAGE_SIZE_MAX - 1) & ~(PAGE_SIZE_MAX - 1);
 
@@ -2385,8 +2408,10 @@ static void __attribute__((noreturn)) run_xnu(void)
 	 * place to do it from: it would have to carry those hundred kilobytes itself, and it comes
 	 * up long after the chip has forgotten them.
 	 */
+#ifndef DEW
 	touch_bring_up();
 	big_cores_clock();
+#endif
 	/*
 	 * Nothing of ours is left on the panel: iOS paints only what it draws, and where it does not
 	 * reach, what LK wrote there stays -- its "Orange State: your device has been unlocked"

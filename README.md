@@ -1,3 +1,7 @@
+# POCO C85 (dew) — kernel only, NOT flashable
+
+[Port status](PORTING-POCO-C85.md). Everything below describes Infinix, not dew. Do not flash these images.
+
 # HakiOS · MediaTek Helio (Infinix Hot 20)
 
 English · [Русский](README.ru.md)

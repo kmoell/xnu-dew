@@ -18,13 +18,21 @@
 #include <stdint.h>
 #include "font8x16.h"
 
+#ifndef DEW
 #define RAMOOPS_CONSOLE      0x4d09f000ULL
+#endif
+#ifndef DEW
 #define RAMOOPS_CONSOLE_SIZE 0x40000u
+#endif
 #define RAMOOPS_SIG          0x43474244u
 /* the pmsg zone: Android's request for one XNU boot comes in it (boot-xnu.sh), the kernel's lines for the
  * host go out in it (kern.redwood.host_keep) */
+#ifndef DEW
 #define RAMOOPS_PMSG         0x4d0e0000ULL
+#endif
+#ifndef DEW
 #define RAMOOPS_PMSG_SIZE    0x10000u
+#endif
 
 #define TOPRGU_BASE          0x10007000ULL
 #define TOPRGU_MODE          (TOPRGU_BASE + 0x00)
@@ -36,11 +44,21 @@
 #define TOPRGU_SWRST_KEY     0x1209u
 
 /* LK's framebuffer (mblock "framebuffer"), the layer LK shows the logo on. */
+#ifndef DEW
 #define LK_FB_BASE           0x787b0000ULL
+#endif
+#ifndef DEW
 #define LK_FB_SIZE           0x1050000ULL
+#endif
+#ifndef DEW
 #define LK_FB_PITCH          2944u      /* 736 pixels: LK aligns the width to 32 */
+#endif
+#ifndef DEW
 #define PANEL_W              720u
+#endif
+#ifndef DEW
 #define PANEL_H              1640u
+#endif
 
 #define DISP_MUTEX_EN        0x14001020ULL
 #define DISP_MUTEX_RUN       0x14001024ULL
