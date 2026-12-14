@@ -1,0 +1,32 @@
+name: dew XNU source
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: macos-15-intel
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: SDK
+        run: |
+          mkdir -p ~/theos/sdks
+          curl -fL --retry 3 https://github.com/theos/sdks/releases/download/master-146e41f/iPhoneOS16.5.sdk.tar.xz | tar -xJ -C ~/theos/sdks
+      - run: xnu/apply.sh && xnu-deps/setup.sh
+      - name: Compile XNU and validate Mach-O
+        run: |
+          ./xnu-build.sh -j4 -k >build.log 2>&1 || tail -80 build.log
+          k=xnu-src/xnu-8796.121.2/BUILD/obj/DEVELOPMENT_ARM64_BCM2837/mach.development.bcm2837
+          file "$k" | grep 'Mach-O 64-bit executable arm64\|Mach-O 64-bit arm64 executable'
+          mkdir out
+          python3 xnuloader/mkpayload.py -o out/dew-kernel.xnup kernel="$k"
+          shasum -a 256 out/*
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dew-kernel-only-not-flashable
+          path: |
+            out/
+            build.log
