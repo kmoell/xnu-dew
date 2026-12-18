@@ -198,8 +198,7 @@ jobs:
           name: dew-d1-kernel
           path: kernel
       - run: |
-          sudo apt-get update
-          sudo apt-get install -y qemu-system-arm llvm
+          test -x /usr/bin/qemu-system-aarch64
           mkdir -p out
           python3 d1/tools/mkadt-dew.py out/dew.adt --qemu
           python3 d1/tools/mkpayload.py kernel/kernel.development.sweet out/dew.adt out/dew.bin \

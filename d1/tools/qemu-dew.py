@@ -14,12 +14,15 @@ import mkpayload
 virt = runpy.run_path(str(Path(__file__).with_name('qemu-sweet.py')))
 MAGIC = 0x4445575452433031
 REQUIRED = sum(1 << s for s in (1, 2, 3, 4, 5, 6, 7, 10, 11, 12, 13, 14, 15))
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from decode_dew_trace import unpack
 
 
 def decode(data):
-    magic, mask, last, panic = struct.unpack('<4Q', data)
-    ok = magic == MAGIC and not panic and last == 15 and mask & REQUIRED == REQUIRED
-    return dict(pass_d1=ok, magic=hex(magic), mask=hex(mask), last=last, panic=panic)
+    result = unpack(data)
+    result['pass_d1'] &= (int(result['mask'], 16) & REQUIRED) == REQUIRED
+    return result
 
 
 def prepare(payload, trace_va):
@@ -47,9 +50,9 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     names = subprocess.check_output(['llvm-nm', '--defined-only', args.kernel], text=True)
     symbols = [int(line.split()[0], 16) for line in names.splitlines()
-               if line.split()[-1:] == ['_dew_boot_trace']]
+               if line.split()[-1:] == ['_dew_diag']]
     if len(symbols) != 1:
-        raise SystemExit('missing unique _dew_boot_trace: require DEVELOPMENT + dew 0097')
+        raise SystemExit('missing unique _dew_diag: require DEVELOPMENT + dew 0097')
     payload = args.payload.read_bytes()
     _, _, off, size = struct.unpack_from('<4Q', payload, 16)
     with tempfile.TemporaryDirectory() as tmp:
@@ -75,7 +78,7 @@ def main():
                 if proc.poll() is not None:
                     raise SystemExit(f'QEMU exited early: {proc.returncode}')
                 _, regs = virt['qmp'](mon, 'stop', 'info registers',
-                                      pmemsave=(trace, 32, str(d / 'trace')))
+                                      pmemsave=(trace, 288, str(d / 'trace')))
                 (out / 'regs.txt').write_text(regs)
                 result = decode((d / 'trace').read_bytes())
                 print(result)
