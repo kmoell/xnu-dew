@@ -80,7 +80,9 @@ def main():
                 _, regs = virt['qmp'](mon, 'stop', 'info registers',
                                       pmemsave=(trace, 288, str(d / 'trace')))
                 (out / 'regs.txt').write_text(regs)
-                result = decode((d / 'trace').read_bytes())
+                trace_data = (d / 'trace').read_bytes()
+                (out / 'trace.bin').write_bytes(trace_data)
+                result = decode(trace_data)
                 print(result)
                 (out / 'result.json').write_text(json.dumps(result, indent=2) + '\n')
                 return 0 if result['pass_d1'] else 1
