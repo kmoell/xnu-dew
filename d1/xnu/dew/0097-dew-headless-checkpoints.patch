@@ -173,6 +173,7 @@ index 6928957..b9ce4bb 100644
 + * scratch area. Read through the matching Mach-O symbol in QEMU.
   */
  #include <arm64/sweet_early.h>
++#include <kern/misc_protos.h>
  
  #if defined(SWEET)
 -#include <stdint.h>
