@@ -210,3 +210,25 @@ jobs:
           name: dew-d1-trace
           path: out/trace/
           if-no-files-found: error
+
+  dew-d1-diagnostic:
+    if: github.event_name == 'workflow_dispatch'
+    needs: dew-smoke
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: dew-d1-kernel
+          path: kernel
+      - run: |
+          python3 -m pip install --user lief
+          python3 - <<'PY'
+          import lief
+          binary = lief.parse('kernel/kernel.development.sweet')
+          syms = {s.name:s.value for s in binary.symbols}
+          print({k:hex(syms[k]) for k in ('_pmap_bootstrap','_arm_vm_init','_sweet_early_panic','_dew_diag')})
+          print('sections',[(s.name,hex(s.virtual_address),hex(s.size)) for s in binary.sections if s.name in ('__TEXT_EXEC','__DATA')])
+          PY
