@@ -1,0 +1,2 @@
+# dew D1 — headless XNU VM checkpoint (QEMU only)
+Independent of the BCM2837/XNUP port at repository root. Base SWEET patch series through 0096 from Gytis283123/ios-merlin-merlin-2 c87281a (upstream dipa-studio/ios-sweet); optional dew 0097 replaces bootstrap framebuffer accesses with in-kernel checkpoints. Build through d1.yml only. Success requires return from arm_vm_init, not just QEMU staying alive. No phone boot image or hardware compatibility claim.

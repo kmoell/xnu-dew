@@ -1,5 +1,8 @@
 name: dew XNU source
-on: [push, workflow_dispatch]
+on:
+  push:
+    branches-ignore: [dew-d1]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:

@@ -1,0 +1,68 @@
+diff --git a/osfmk/kern/startup.c b/osfmk/kern/startup.c
+--- a/osfmk/kern/startup.c
++++ b/osfmk/kern/startup.c
+@@ -717,32 +717,6 @@
+ 	ml_spin_debug_clear_self();
+ #endif
+ 	(void) spllo();         /* Allow interruptions */
+-#if defined(ARM64_BOARD_CONFIG_SWEET)
+-	/*
+-	 * MERLIN diagnostics (patch 0092). They must run with interrupts on:
+-	 * console_io_allowed() panics on any printf with IRQs off once
+-	 * startup_phase >= EARLY_BOOT, which is exactly what the patch 0091
+-	 * EARLY_BOOT marker did on the phone (panic caller __cnputs.cold.1).
+-	 * spllo() above is the first legal point, and everything after it still
+-	 * lands inside the console's 73-row window at the frontier.
+-	 */
+-	printf("SWEET PHASE: interrupts enabled\n");
+-	{
+-		extern void merlin_gic_report(const char *tag);
+-		extern int merlin_msdc_probe(void);
+-		uint32_t sweetProbe = 0;
+-		boolean_t probeArg = PE_parse_boot_argn("msdcprobe", &sweetProbe, sizeof(sweetProbe));
+-
+-		printf("MERLIN MSDC: bootarg found=%u value=%u\n", probeArg, sweetProbe);
+-		/* Do card I/O before the GIC MMIO report; each has an explicit entry marker. */
+-		if (probeArg && sweetProbe) {
+-			printf("MERLIN MSDC: calling probe\n");
+-			int probeError = merlin_msdc_probe();
+-			printf("MERLIN MSDC: probe result %d\n", probeError);
+-		}
+-		merlin_gic_report("prematching");
+-	}
+-#endif
+ 
+ 	/*
+ 	 * This will start displaying progress to the user, start as early as possible
+@@ -812,6 +786,31 @@
+ #ifdef  IOKIT
+ 	kernel_bootstrap_log("PE_lockdown_iokit");
+ #if defined(ARM64_BOARD_CONFIG_SWEET)
++	/*
++	 * MERLIN diagnostics (patch 0094), moved here from after spllo() by
++	 * user observation: the v55/v56 placement put them ~40 rows above the
++	 * boot's visible frontier (inside 0087's 73-row window, but above what
++	 * the photos were read). Right before the matching they are the LAST
++	 * lines before the frontier - unmissable at the bottom. Console I/O is
++	 * legal here: everything after the matching (SWEET BATTERY etc.) prints
++	 * in this same context with interrupts on.
++	 */
++	printf("SWEET PHASE: pre-matching diagnostics\n");
++	{
++		extern void merlin_gic_report(const char *tag);
++		extern int merlin_msdc_probe(void);
++		uint32_t sweetProbe = 0;
++		boolean_t probeArg = PE_parse_boot_argn("msdcprobe", &sweetProbe, sizeof(sweetProbe));
++
++		printf("MERLIN MSDC: bootarg found=%u value=%u\n", probeArg, sweetProbe);
++		/* Do card I/O before the GIC MMIO report; each has an explicit entry marker. */
++		if (probeArg && sweetProbe) {
++			printf("MERLIN MSDC: calling probe\n");
++			int probeError = merlin_msdc_probe();
++			printf("MERLIN MSDC: probe result %d\n", probeError);
++		}
++		merlin_gic_report("prematching");
++	}
+ 	printf("SWEET PHASE: PE_lockdown_iokit enter\n");
+ #endif
+ 	PE_lockdown_iokit();
