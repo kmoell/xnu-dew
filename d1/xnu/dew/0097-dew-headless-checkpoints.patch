@@ -175,7 +175,7 @@ index 6928957..b9ce4bb 100644
  #include <arm64/sweet_early.h>
 +#include <kern/misc_protos.h>
  
- #if defined(SWEET)
++#if defined(SWEET)
 -#include <stdint.h>
 -#include <kern/misc_protos.h>
 -
