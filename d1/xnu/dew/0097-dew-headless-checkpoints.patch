@@ -158,10 +158,9 @@ index 71ab453..6cafaf1 100644
  	MOV64   x0, SCTLR_EL1_DEFAULT
  	MSR_SCTLR_EL1_X0
 diff --git a/osfmk/arm64/sweet_early.c b/osfmk/arm64/sweet_early.c
-index 6928957..b9ce4bb 100644
 --- a/osfmk/arm64/sweet_early.c
 +++ b/osfmk/arm64/sweet_early.c
-@@ -1,142 +1,61 @@
+@@ -1,143 +1,60 @@
 -/*
 - * Redmi Note 10 Pro bootstrap console. No allocation, locks, ADT parsing or
 - * per-CPU state: panic() can reach this before a current thread exists.
@@ -175,7 +174,7 @@ index 6928957..b9ce4bb 100644
  #include <arm64/sweet_early.h>
 +#include <kern/misc_protos.h>
  
-+#if defined(SWEET)
+ #if defined(SWEET)
 -#include <stdint.h>
 -#include <kern/misc_protos.h>
 -
@@ -219,7 +218,9 @@ index 6928957..b9ce4bb 100644
  
 -void
 -sweet_early_putc(char c)
--{
++static void
++dew_hold(void)
+ {
 -	if (early_disabled) {
 -		return;
 -	}
@@ -256,10 +257,9 @@ index 6928957..b9ce4bb 100644
 -	early_col++;
 -}
 -
- static void
+-static void
 -sweet_early_string(const char *s)
-+dew_hold(void)
- {
+-{
 -	while (*s) {
 -		sweet_early_putc(*s++);
 +	__asm__ volatile("dsb sy" ::: "memory");
@@ -283,7 +283,6 @@ index 6928957..b9ce4bb 100644
 -		for (unsigned int x = stage * 48; x < (stage + 1) * 48; x++) {
 -			EARLY_FB[y * EARLY_STRIDE + x] = color;
 -		}
-+	/* arm_vm_init returned. Stop before serial, IOKit or root discovery. */
 +	if (stage == 15) {
 +		dew_hold();
  	}
