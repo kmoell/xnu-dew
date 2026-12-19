@@ -128,7 +128,7 @@ def build(seed=None, qemu=False):
         ('manufacturer', cstr('Apple Inc.')),
         ('#address-cells', u32(2)),
         ('#size-cells', u32(2)),
-    ], [chosen, cpus, arm_io, pram])
+    ], [chosen, cpus, arm_io, pram, node('defaults', [('pmap-max-asids', u32(0x4000))])])
 
 
 if __name__ == '__main__':
